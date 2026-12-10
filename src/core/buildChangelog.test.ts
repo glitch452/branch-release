@@ -10,7 +10,7 @@ interface RegexTest {
 }
 
 const hash = 'a10d25492f1c3a33f05947cc5445f5a159436b7a';
-const repoMeta = { repo: 'repo', owner: 'owner' };
+const repositoryMeta = { repo: 'repo', owner: 'owner' };
 const hashLink = '([a10d254](https://github.com/owner/repo/commit/a10d25492f1c3a33f05947cc5445f5a159436b7a))';
 
 describe(buildChangelog.name, () => {
@@ -26,8 +26,8 @@ describe(buildChangelog.name, () => {
     ];
 
     it.each(invalidInputs)('should fail with invalid input "%s"', (input) => {
-      const actual = CONVENTIONAL_COMMIT_REGEX.test(input);
-      expect(actual).toBe(false);
+      const isActual = CONVENTIONAL_COMMIT_REGEX.test(input);
+      expect(isActual).toBe(false);
     });
 
     const regexTests: RegexTest[] = [
@@ -51,35 +51,35 @@ describe(buildChangelog.name, () => {
 
   describe(buildChangelog.name, () => {
     it('should return an empty string when the git history has no items', () => {
-      const actual = buildChangelog([], repoMeta, {});
+      const actual = buildChangelog([], repositoryMeta, {});
       const expected = ``;
       expect(actual).toStrictEqual(expected);
     });
 
     it('should convert the type into a title when the type is in the titles map', () => {
       const gitHistory: GitLogEntry[] = [{ message: 'feat: Change #1', body: '', hash }];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## ${DEFAULT_TYPE_TITLES.feat}\n- Change #1 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
 
     it('should use the type as the title when the type is not in the titles map', () => {
       const gitHistory: GitLogEntry[] = [{ message: 'not-a-type: Change #1', body: '', hash }];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## not-a-type\n- Change #1 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
 
     it('should use the given title override', () => {
       const gitHistory: GitLogEntry[] = [{ message: 'feat!: Change #1', body: '', hash }];
-      const actual = buildChangelog(gitHistory, repoMeta, { breaking: 'Brk' });
+      const actual = buildChangelog(gitHistory, repositoryMeta, { breaking: 'Brk' });
       const expected = `## Brk\n- Change #1 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
 
     it('should use the fallback title for the breaking type if its not provided in the title map', () => {
       const gitHistory: GitLogEntry[] = [{ message: 'feat!: Change #1', body: '', hash }];
-      const actual = buildChangelog(gitHistory, repoMeta, {});
+      const actual = buildChangelog(gitHistory, repositoryMeta, {});
       const expected = `## BREAKING CHANGES\n- Change #1 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
@@ -89,7 +89,7 @@ describe(buildChangelog.name, () => {
         { message: 'feat: Change #1', body: '', hash },
         { message: 'feat: Change #2', body: '', hash },
       ];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## ${DEFAULT_TYPE_TITLES.feat}\n- Change #1 ${hashLink}\n- Change #2 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
@@ -101,7 +101,7 @@ describe(buildChangelog.name, () => {
         { message: 'fix: Change #1', body: '', hash },
         { message: 'fix: Change #2', body: '', hash },
       ];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## ${DEFAULT_TYPE_TITLES.feat}\n- Change #1 ${hashLink}\n- Change #2 ${hashLink}\n\n## ${DEFAULT_TYPE_TITLES.fix}\n- Change #1 ${hashLink}\n- Change #2 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
@@ -112,7 +112,7 @@ describe(buildChangelog.name, () => {
         { message: 'feat!: Change #2', body: '', hash },
         { message: 'feat: Change #3', body: '', hash },
       ];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## ${DEFAULT_TYPE_TITLES.breaking}\n- Change #2 ${hashLink}\n\n## ${DEFAULT_TYPE_TITLES.feat}\n- Change #1 ${hashLink}\n- Change #3 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
@@ -123,7 +123,7 @@ describe(buildChangelog.name, () => {
         { message: 'feat: Change #2', body: '', hash },
         { message: 'random message', body: '', hash },
       ];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## ${DEFAULT_TYPE_TITLES.feat}\n- Change #1 ${hashLink}\n- Change #2 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });
@@ -134,7 +134,7 @@ describe(buildChangelog.name, () => {
         { message: 'feat(scope): Change #2', body: '', hash },
         { message: 'random message', body: '', hash },
       ];
-      const actual = buildChangelog(gitHistory, repoMeta);
+      const actual = buildChangelog(gitHistory, repositoryMeta);
       const expected = `## ${DEFAULT_TYPE_TITLES.feat}\n- Change #1 ${hashLink}\n- scope: Change #2 ${hashLink}\n`;
       expect(actual).toStrictEqual(expected);
     });

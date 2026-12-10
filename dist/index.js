@@ -42152,16 +42152,16 @@ function createIsMinorChange(minorTypes) {
 
 
 const HASH_PREFIX_SIZE = 7;
-function buildChangeLine(description, hash, repoMeta, scope) {
+function buildChangeLine(description, hash, repositoryMeta, scope) {
     const parts = ['-'];
     if (scope) {
         parts.push(`${scope}:`);
     }
-    const hashLink = `([${hash.slice(0, HASH_PREFIX_SIZE)}](https://github.com/${repoMeta.owner}/${repoMeta.repo}/commit/${hash}))`;
+    const hashLink = `([${hash.slice(0, HASH_PREFIX_SIZE)}](https://github.com/${repositoryMeta.owner}/${repositoryMeta.repo}/commit/${hash}))`;
     parts.push(description, hashLink);
     return parts.join(' ');
 }
-function buildChangelog(gitHistory, repoMeta, typeTitles = DEFAULT_TYPE_TITLES, majorTypes = []) {
+function buildChangelog(gitHistory, repositoryMeta, typeTitles = DEFAULT_TYPE_TITLES, majorTypes = []) {
     const isMajorChange = createIsMajorChange(majorTypes);
     const changesByType = new Map();
     for (const entry of gitHistory) {
@@ -42171,7 +42171,7 @@ function buildChangelog(gitHistory, repoMeta, typeTitles = DEFAULT_TYPE_TITLES, 
         }
         const { type: _type, scope, description } = match;
         const type = isMajorChange(entry) ? 'breaking' : _type;
-        const change = buildChangeLine(description, entry.hash, repoMeta, scope);
+        const change = buildChangeLine(description, entry.hash, repositoryMeta, scope);
         const list = changesByType.get(type);
         if (list) {
             list.push(change);
@@ -51789,7 +51789,7 @@ const NOT_FOUND = 404;
 const JSON_INDENT = 2;
 async function run(logger, workflow, github, git, exec) {
     try {
-        /* Initialization */
+        // Initialization
         const cwd = process.env.GITHUB_WORKSPACE;
         if (!cwd) {
             throw new Error('Unable to retrieve the current working directory using environment variable "GITHUB_WORKSPACE".');
@@ -51798,13 +51798,11 @@ async function run(logger, workflow, github, git, exec) {
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const initialBranch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || github.context.ref;
         const actorEmail = `${process.env.GITHUB_ACTOR_ID}+${github.context.actor}@users.noreply.github.com`;
-        const remote = 'origin';
-        /* Get the version details */
+        // Get the version details
         const octokit = github.getOctokit(inputs.githubToken);
         let tagName = 'v0.0.0';
         let currentVersion;
         let nextVersion = inputs.versionOverride;
-        let incrementType;
         try {
             const latestRelease = (await octokit.rest.repos.getLatestRelease(github.context.repo)).data;
             tagName = latestRelease.tag_name;
@@ -51824,6 +51822,7 @@ async function run(logger, workflow, github, git, exec) {
         }
         const gitHistory = await git.getHistory(inputs.trackingTag, github.context.sha);
         logger.debug(`Using git history: ${JSON.stringify(gitHistory, undefined, JSON_INDENT)}`);
+        let incrementType;
         if (nextVersion) {
             incrementType = semver_default().diff(currentVersion, nextVersion) ?? '';
         }
@@ -51839,18 +51838,19 @@ async function run(logger, workflow, github, git, exec) {
         logger.info(`Current package version: ${currentVersion.toString()}`);
         logger.info(`Increment Type: ${incrementType}`);
         logger.info(`Next package version: ${nextVersion.toString()}`);
-        /* Create the new Release commit */
+        // Create the new Release commit
         const newTag = `v${nextVersion.version}${inputs.gitTagSuffix}`;
         const newTagMinor = `v${nextVersion.major}.${nextVersion.minor}${inputs.gitTagSuffix}`;
         const newTagMajor = `v${nextVersion.major}${inputs.gitTagSuffix}`;
         logger.debug(`Setting the tracking tag "${inputs.trackingTag}" on the source branch "${initialBranch}".`);
         await git.addTags([inputs.trackingTag]);
+        const remote = 'origin';
         logger.debug(`Switching to the release branch "${inputs.releaseBranch}".`);
-        const releaseBranchDidExist = (await git.getBranches()).all.includes(`remotes/${remote}/${inputs.releaseBranch}`);
-        await git.switch(inputs.releaseBranch, { shouldCreate: !releaseBranchDidExist });
+        const doesReleaseBranchExist = (await git.getBranches()).all.includes(`remotes/${remote}/${inputs.releaseBranch}`);
+        await git.switch(inputs.releaseBranch, { shouldCreate: !doesReleaseBranchExist });
         logger.debug(`Setting git user details: ${JSON.stringify({ actor: github.context.actor, actorEmail })}`);
         await git.setUser(github.context.actor, actorEmail);
-        if (releaseBranchDidExist) {
+        if (doesReleaseBranchExist) {
             logger.debug(`Creating a merge commit on the release branch "${inputs.releaseBranch}".`);
             await git.merge(initialBranch, `Release ${newTag}`);
         }
@@ -51866,12 +51866,12 @@ async function run(logger, workflow, github, git, exec) {
         logger.debug(`Git status after build: ${JSON.stringify(status, undefined, JSON_INDENT)}`);
         if (!status.isClean) {
             logger.debug('Creating a new commit with the changes from the build.');
-            await (releaseBranchDidExist ? git.amendCommitWithAllFiles() : git.commitAllFiles(`Release ${newTag}`));
+            await (doesReleaseBranchExist ? git.amendCommitWithAllFiles() : git.commitAllFiles(`Release ${newTag}`));
         }
         else if (inputs.buildCommand) {
             logger.warning('No changes detected after build.');
         }
-        /* Push the git changes */
+        // Push the git changes
         const releaseTags = [inputs.latestTagName, newTag, newTagMinor, newTagMajor];
         if (inputs.dryRun) {
             logger.info(`DRY RUN: Push the new commit to ${JSON.stringify({ remote, branch: inputs.releaseBranch })}`);
@@ -51892,7 +51892,7 @@ async function run(logger, workflow, github, git, exec) {
         }
         logger.debug('Switch back to the initial branch.');
         await git.switch('-');
-        /* Create release notes and GitHub Release */
+        // Create release notes and GitHub Release
         if (!inputs.dryRun && inputs.enableGithubRelease) {
             logger.info('Creating GitHub Release');
             const getReleaseTitle = async () => {
@@ -51923,7 +51923,7 @@ async function run(logger, workflow, github, git, exec) {
             logger.debug(`GitHub Release Details: ${JSON.stringify(releaseDetails)}`);
             await octokit.rest.repos.createRelease(releaseDetails);
         }
-        /* Set the action outputs */
+        // Set the action outputs
         workflow.setOutput('current-version', currentVersion.version);
         workflow.setOutput('increment-type', incrementType);
         workflow.setOutput('next-version', nextVersion.version);
@@ -55754,19 +55754,19 @@ class GitService {
         return this.git.branch();
     }
     async switch(branchName, options = {}) {
-        const args = ['switch'];
+        const gitArguments = ['switch'];
         if (options.shouldCreate) {
-            args.push('-c');
+            gitArguments.push('-c');
         }
-        args.push(branchName);
-        return this.git.raw(args);
+        gitArguments.push(branchName);
+        return this.git.raw(gitArguments);
     }
     async merge(branchName, message) {
-        const args = [branchName, '--no-ff'];
+        const gitArguments = [branchName, '--no-ff'];
         if (message) {
-            args.push('-m', message);
+            gitArguments.push('-m', message);
         }
-        return this.git.merge(args);
+        return this.git.merge(gitArguments);
     }
     async addTags(tags) {
         await Promise.all(tags.map(async (tag) => this.git.tag([tag, '--force'])));
@@ -55774,8 +55774,8 @@ class GitService {
     async pushTags() {
         return this.git.pushTags(['--force']);
     }
-    async pushToRemote(setRemote) {
-        return this.git.push(setRemote?.remote, setRemote?.branch);
+    async pushToRemote(destination) {
+        return this.git.push(destination?.remote, destination?.branch);
     }
     async amendCommitWithAllFiles() {
         await this.git.add('.');
