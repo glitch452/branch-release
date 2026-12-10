@@ -239,9 +239,9 @@ describe(GitService.name, () => {
     it('should call fetch with "--shallow-exclude" before "--deepen" when the repo is shallow and the tracking tag is in the list of tags', async () => {
       gitMock.tags.mockResolvedValue({ all: [trackingTag] });
       gitMock.revparse.mockResolvedValue('true\n');
-      gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? '<fromSha>' : ''));
+      gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? '<fromSha>' : ''));
       await gitService.getHistory(trackingTag, newCommitSha);
-      const actual = gitMock.fetch.mock.calls.map(([arg1]) => arg1);
+      const actual = gitMock.fetch.mock.calls.map(([firstArgument]) => firstArgument);
       const expected = [['--tags'], ['--shallow-exclude', trackingTag], ['--deepen', '1']];
       expect(actual).toStrictEqual(expected);
     });
@@ -249,23 +249,23 @@ describe(GitService.name, () => {
     it('should call fetch with "--unshallow" when the repo is shallow and the tracking tag NOT is in the list of tags', async () => {
       gitMock.tags.mockResolvedValue({ all: [] });
       gitMock.revparse.mockResolvedValue('true\n');
-      gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? '<fromSha>' : ''));
+      gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? '<fromSha>' : ''));
       await gitService.getHistory(trackingTag, newCommitSha);
-      const actual = gitMock.fetch.mock.calls.map(([arg1]) => arg1);
+      const actual = gitMock.fetch.mock.calls.map(([firstArgument]) => firstArgument);
       const expected = [['--tags'], ['--unshallow']];
       expect(actual).toStrictEqual(expected);
     });
 
     it('should not return any history if the sha of the tracking tag matches the new commit sha', async () => {
       gitMock.tags.mockResolvedValue({ all: [trackingTag] });
-      gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? newCommitSha : ''));
+      gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? newCommitSha : ''));
       const actual = await gitService.getHistory(trackingTag, newCommitSha);
       expect(actual).toStrictEqual([]);
     });
 
     it('should use the correct sha values when requesting the git history', async () => {
       gitMock.tags.mockResolvedValue({ all: [trackingTag] });
-      gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? '<fromSha>' : ''));
+      gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? '<fromSha>' : ''));
       await gitService.getHistory(trackingTag, newCommitSha);
       const expected = { from: '<fromSha>', to: newCommitSha };
       expect(gitMock.log).toHaveBeenCalledExactlyOnceWith(expected);
@@ -273,7 +273,7 @@ describe(GitService.name, () => {
 
     it('should return the list of all history entries', async () => {
       gitMock.tags.mockResolvedValue({ all: [trackingTag] });
-      gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? '<fromSha>' : ''));
+      gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? '<fromSha>' : ''));
       const actual = await gitService.getHistory(trackingTag, newCommitSha);
       expect(actual).toStrictEqual(history);
     });
