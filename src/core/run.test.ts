@@ -37,7 +37,7 @@ describe(run.name, () => {
   const setFailedSpy = vi.spyOn(workflow, 'setFailed');
   const setOutputSpy = vi.spyOn(workflow, 'setOutput');
 
-  const repoDir = path.join('/', 'repo');
+  const repositoryDirectory = path.join('/', 'repo');
 
   const getHistorySpy = vi.spyOn(git, 'getHistory');
   const getBranchesSpy = vi.spyOn(git, 'getBranches');
@@ -52,7 +52,7 @@ describe(run.name, () => {
   const pushToRemoteSpy = vi.spyOn(git, 'pushToRemote');
 
   beforeEach(() => {
-    vi.stubEnv('GITHUB_WORKSPACE', repoDir);
+    vi.stubEnv('GITHUB_WORKSPACE', repositoryDirectory);
     workflow.reset(true);
     getHistorySpy.mockResolvedValue([makeGitHistory()]);
     getBranchesSpy.mockResolvedValue({
@@ -72,13 +72,12 @@ describe(run.name, () => {
 
   it('should set all of the output values defined in the action.yml file', async () => {
     await run(loggerMock, workflow, gitHubMock, git, execMock);
-    const actual = setOutputSpy.mock.calls.map(([x]) => x).toSorted();
-    const expected = Object.keys(actionFile.outputs).toSorted();
+    const actual = setOutputSpy.mock.calls.map(([x]) => x).toSorted((a, b) => a.localeCompare(b));
+    const expected = Object.keys(actionFile.outputs).toSorted((a, b) => a.localeCompare(b));
     expect(actual).toStrictEqual(expected);
   });
 
   it('should fail with an Error if the "GITHUB_WORKSPACE" env var is not set', async () => {
-    // eslint-disable-next-line unicorn/no-useless-undefined -- Typedef requires a value
     vi.stubEnv('GITHUB_WORKSPACE', undefined);
     await run(loggerMock, workflow, gitHubMock, git, execMock);
     const expected = new Error(
@@ -95,16 +94,13 @@ describe(run.name, () => {
   });
 
   it('should use the context ref as the initialBranch when the GITHUB_HEAD_REF and GITHUB_REF_NAME are not set', async () => {
-    // eslint-disable-next-line unicorn/no-useless-undefined -- Typedef requires a value
     vi.stubEnv('GITHUB_HEAD_REF', undefined);
-    // eslint-disable-next-line unicorn/no-useless-undefined -- Typedef requires a value
     vi.stubEnv('GITHUB_REF_NAME', undefined);
     await run(loggerMock, workflow, gitHubMock, git, execMock);
     expect(mergeSpy).toHaveBeenCalledExactlyOnceWith(gitHubMock.context.ref, expect.anything());
   });
 
   it('should use the GITHUB_REF_NAME as the initialBranch when the GITHUB_HEAD_REF is not set', async () => {
-    // eslint-disable-next-line unicorn/no-useless-undefined -- Typedef requires a value
     vi.stubEnv('GITHUB_HEAD_REF', undefined);
     vi.stubEnv('GITHUB_REF_NAME', '<GITHUB_REF_NAME>');
     await run(loggerMock, workflow, gitHubMock, git, execMock);

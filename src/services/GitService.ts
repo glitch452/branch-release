@@ -42,20 +42,20 @@ export class GitService {
   }
 
   async switch(branchName: string, options: { shouldCreate?: boolean } = {}) {
-    const args = ['switch'];
+    const gitArguments = ['switch'];
     if (options.shouldCreate) {
-      args.push('-c');
+      gitArguments.push('-c');
     }
-    args.push(branchName);
-    return this.git.raw(args);
+    gitArguments.push(branchName);
+    return this.git.raw(gitArguments);
   }
 
   async merge(branchName: string, message?: string) {
-    const args = [branchName, '--no-ff'];
+    const gitArguments = [branchName, '--no-ff'];
     if (message) {
-      args.push('-m', message);
+      gitArguments.push('-m', message);
     }
-    return this.git.merge(args);
+    return this.git.merge(gitArguments);
   }
 
   async addTags(tags: string[]) {
@@ -66,8 +66,8 @@ export class GitService {
     return this.git.pushTags(['--force']);
   }
 
-  async pushToRemote(setRemote?: { remote: string; branch: string }) {
-    return this.git.push(setRemote?.remote, setRemote?.branch);
+  async pushToRemote(destination?: { remote: string; branch: string }) {
+    return this.git.push(destination?.remote, destination?.branch);
   }
 
   async amendCommitWithAllFiles() {
