@@ -61,7 +61,7 @@
   },
   "overrides": {
     "eslint-mdx": {
-      "eslint-scope": "^9.1.2"
+      "eslint-scope": "9.1.2"
     },
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
