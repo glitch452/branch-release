@@ -51945,7 +51945,9 @@ async function run(logger, workflow, github, git, exec) {
         // Get the version details
         const octokit = github.getOctokit(inputs.githubToken);
         let tagName = 'v0.0.0';
+        // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
         let currentVersion;
+        // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
         let nextVersion = inputs.versionOverride;
         try {
             const latestRelease = (await octokit.rest.repos.getLatestRelease(github.context.repo)).data;

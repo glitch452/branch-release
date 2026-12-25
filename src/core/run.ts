@@ -35,7 +35,9 @@ export async function run(
     // Get the version details
     const octokit = github.getOctokit(inputs.githubToken);
     let tagName = 'v0.0.0';
+    // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
     let currentVersion: SemVer | null | undefined;
+    // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
     let nextVersion: SemVer | null | undefined = inputs.versionOverride;
 
     try {
